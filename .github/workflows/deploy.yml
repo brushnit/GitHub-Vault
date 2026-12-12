@@ -1,0 +1,50 @@
+name: Deploy Quartz site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history, for created and modified dates
+
+      # Quartz builds the home page from index.md. The vault has none, so README.md
+      # becomes index.md here, on the runner only. The repository does not change.
+      - name: Use README.md as the home page
+        run: |
+          { printf '%s\n' '---' 'title: GitHub-Vault' '---' ''; cat README.md; } > index.md
+          rm README.md
+
+      - uses: quartz-community/action@3bece8acc3f94316e0f0962d70d22f98125c52bc # v1
+        with:
+          quartz-version: 5.5.0
+          directory: .
+          configuration: |
+            configuration:
+              analytics: null
+
+  deploy:
+    needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
