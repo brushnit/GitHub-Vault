@@ -20,12 +20,15 @@ jobs:
         with:
           fetch-depth: 0 # full history, for created and modified dates
 
-      # Quartz builds the home page from index.md. The vault has none, so README.md
-      # becomes index.md here, on the runner only. The repository does not change.
-      - name: Use README.md as the home page
+      # On the runner only, so the repository does not change:
+      # README.md is for GitHub readers and is not published.
+      # The index note gets the address "index", which makes it the home page.
+      # Its own address redirects there, so links to it keep working.
+      - name: Make the index note the home page
         run: |
-          { printf '%s\n' '---' 'title: GitHub-Vault' '---' ''; cat README.md; } > index.md
           rm README.md
+          [ "$(head -n 1 'GitHub Projects Index.md')" = "---" ]
+          sed -i '1a permalink: index' 'GitHub Projects Index.md'
 
       - uses: quartz-community/action@3bece8acc3f94316e0f0962d70d22f98125c52bc # v1
         with:
