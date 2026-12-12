@@ -1,3 +1,5 @@
+[brushnit.github.io/GitHub-Vault](https://brushnit.github.io/GitHub-Vault/)
+
 ### Mono-vault for documentation. Integrate Claude Code by....
 
 1. Custom skill for using vault with `<absolute-path>/<relative-path-from-skill-call-location>/`
