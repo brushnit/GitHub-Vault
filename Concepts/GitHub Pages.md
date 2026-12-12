@@ -14,10 +14,10 @@ GitHub Pages is a hosting service for static files. It serves the files of a rep
 
 ## Used in
 
-- [[personal-site]]: GitHub Pages hosts the site. No workflow file and no build step exist. A push to the published branch makes the host serve the files as is.
+- [[personal-site]]: The Pages source is "GitHub Actions". A workflow with no build step uploads the repository as an artifact and deploys it. With this source and no workflow, every path returned 404.
 - [[personal-site]]: The host serves `404.html` for unknown paths.
-- [[personal-site]]: The online page loads a third-party static page, also on GitHub Pages, in an iframe.
-- [[personal-site]]: The repository name follows the user-site pattern, so the site is at the root of the Pages host. Root-relative links work only at that root.
+- [[personal-site]]: The page loads its own widget page, `widget/`, in a sandboxed iframe.
+- [[personal-site]]: The repository name follows the user-site pattern, so the site is at the root of the Pages host. Root-relative links work only at that root. `404.html` uses them, because the host serves it at any URL depth.
 - [[GitHub-Vault]]: A GitHub Actions workflow builds the site with [[Quartz]] and deploys it as an artifact. The Pages source is "GitHub Actions".
 - [[GitHub-Vault]]: The site is a project site at `brushnit.github.io/GitHub-Vault/`. The repository part of the path is case-sensitive: `/github-vault/` returns 404.
 - [[GitHub-Vault]]: The host sends `Cache-Control: max-age=600`. After a deploy, a browser can show the old page for up to 10 minutes.
