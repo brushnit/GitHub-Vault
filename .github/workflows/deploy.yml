@@ -31,6 +31,8 @@ jobs:
         with:
           quartz-version: 5.5.0
           directory: .
+          # The action lowercases the repository name, but the Pages path is case-sensitive.
+          base-url: brushnit.github.io/GitHub-Vault
           configuration: |
             configuration:
               analytics: null
