@@ -12,7 +12,7 @@ aliases:
 Vault source on GitHub: [brushnit/GitHub-Vault](https://github.com/brushnit/GitHub-Vault)
 
 > [!abstract] Summary
-> This vault documents 19 projects in 5 groups. The notes carry the implementation context: code excerpts, diagrams, formats and parameters.
+> This vault documents 20 projects in 5 groups. The notes carry the implementation context: code excerpts, diagrams, formats and parameters.
 
 ## Groups
 
@@ -64,6 +64,7 @@ These projects have no group hub.
 | [[local-audio-files]] | implemented | Audio download, split archive and browser player |
 | [[side-channel]] | prototype | Acoustic keystroke recovery notebooks |
 | [[personal-site]] | implemented | Static GitHub Pages site |
+| [[GitHub-Vault]] | implemented | This vault, published with Quartz on GitHub Pages |
 
 ## Concepts
 
@@ -77,6 +78,7 @@ These projects have no group hub.
 - NLP: [[Local LLM Server]], [[Recursive Chunked Summarization]], [[PDF Text Extraction]]
 - Audio and web: [[yt-dlp]], [[Split Archive Volumes]], [[IndexedDB]], [[GitHub Pages]]
 - Side channel: [[Acoustic Keystroke Side Channel]], [[MFCC]], [[K-means Clustering]], [[UMAP]]
+- Vault publishing: [[Quartz]]
 
 ## Reading guide
 
