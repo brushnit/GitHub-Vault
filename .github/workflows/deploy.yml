@@ -39,6 +39,14 @@ jobs:
           configuration: |
             configuration:
               analytics: null
+            plugins:
+              - source: "@quartz-community/footer"
+                options:
+                  links:
+                    "https://brushnit.github.io/": "https://brushnit.github.io/"
+                    # null removes the default Quartz links. {} would keep them, because it merges.
+                    GitHub: null
+                    Discord Community: null
 
   deploy:
     needs: build

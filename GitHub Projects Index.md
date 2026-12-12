@@ -9,6 +9,8 @@ aliases:
 
 # GitHub Projects Index
 
+Vault source on GitHub: [brushnit/GitHub-Vault](https://github.com/brushnit/GitHub-Vault)
+
 > [!abstract] Summary
 > This vault documents 19 projects in 5 groups. The notes carry the implementation context: code excerpts, diagrams, formats and parameters.
 
