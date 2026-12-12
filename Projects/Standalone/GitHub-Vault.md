@@ -16,38 +16,41 @@ tags:
 # GitHub-Vault
 
 > [!abstract] Summary
-> This project is the Obsidian vault that holds these notes. A GitHub Actions workflow builds it with [[Quartz]] and publishes it on [[GitHub Pages]] at <https://brushnit.github.io/GitHub-Vault/>. The repository holds no Quartz code and no Quartz config file. The workflow file is the only file that the site adds to the vault.
+> This repository is an Obsidian vault. A GitHub Actions workflow builds it with [[Quartz]] and publishes it on [[GitHub Pages]]. The repository holds no Quartz code and no Quartz config file.
+
+Site: <https://brushnit.github.io/GitHub-Vault/>
 
 ## Lineage and related
 
-- [[GitHub Projects Index]]: this project has no hub. The index lists it as a standalone project. The index note is also the home page of the site.
-- [[Quartz]]: the static site generator that builds the site.
-- [[GitHub Pages]]: the hosting service for the site.
+- [[GitHub Projects Index]]: The home page of the site. This project has no hub.
+- [[Quartz]]: The site generator.
+- [[GitHub Pages]]: The host.
 
 ## Purpose
 
-Publish the vault as a website and keep the repository a plain Obsidian vault. Edit in Obsidian, commit, push to `main`. The site updates with no other step.
+Publish the vault as a website. Keep the repository a plain Obsidian vault.
 
 ## Architecture
 
-Repository root (file tree):
-
-```
+```text
 .
-  .github/workflows/deploy.yml   Build and deploy workflow, the only site file
-  .obsidian/                     Obsidian settings, not published
+  .github/workflows/deploy.yml   Build and deploy. The only file for the site.
+  .gitignore                     Ignores .obsidian/ (local Obsidian settings)
+  CLAUDE.md                      Rules for agents that edit notes
   Concepts/                      Concept notes
-  Projects/                      Project notes, one folder per group
-  GitHub Projects Index.md       Home page of the site
-  README.md                      For GitHub readers, not published
+  Projects/<Group>/              Project notes
+  GitHub Projects Index.md       Home page
+  README.md                      For GitHub readers. Not published.
 ```
 
-Build-time dependencies:
+Each build downloads these dependencies:
 
-- `quartz-community/action`: builds a Quartz site from a repository that holds only notes.
-- Quartz 5.5.0, cloned from `github.com/jackyzha0/quartz` on each run.
-- Quartz plugins from npm (`@quartz-community/*`), installed on each run.
-- Node 24 on the runner. Quartz 5 needs Node 22.22 or later.
+| Dependency | Version |
+| --- | --- |
+| `quartz-community/action` | v1, pinned to a commit SHA |
+| Quartz (`jackyzha0/quartz`) | 5.5.0. The action accepts 5.4.0 or later. |
+| Quartz plugins (`@quartz-community/*`) | Latest. Not pinned. |
+| Node | 24 on the runner. Quartz 5 accepts 22.22 or later. |
 
 ## Data flow
 
@@ -55,23 +58,20 @@ Build-time dependencies:
 flowchart TD
     A["Edit notes in Obsidian"] --> B["Commit"]
     B --> C["Push to main"]
-    C --> D["GitHub Actions: build job"]
-    D --> E["On the runner only: remove README.md, add permalink: index to the index note"]
-    E --> F["quartz-community/action: clone Quartz 5.5.0, install plugins, build"]
+    C --> D["Build job"]
+    D --> E["Runner only: remove README.md, add permalink: index"]
+    E --> F["quartz-community/action: clone Quartz, install plugins, build"]
     F --> G["Upload the Pages artifact"]
     G --> H["Deploy job: actions/deploy-pages"]
-    H --> I["brushnit.github.io/GitHub-Vault"]
+    H --> I["Live site"]
+    D -->|"build fails"| J["Deploy job does not run. The last good site stays."]
 ```
 
-A commit alone does not change the site. Only a push to `main` starts a build. If a build fails, the deploy job does not run and the site keeps the last good version.
+Only a push to `main` starts a build. A commit alone does not change the site.
 
 ## Key modules
 
-| File | Role |
-| --- | --- |
-| `.github/workflows/deploy.yml` | Two jobs. `build` prepares the content and runs the Quartz action. `deploy` publishes the artifact. |
-
-`.github/workflows/deploy.yml` (full content):
+`.github/workflows/deploy.yml`:
 
 ```yaml
 name: Deploy Quartz site to GitHub Pages
@@ -139,67 +139,108 @@ jobs:
         uses: actions/deploy-pages@v5
 ```
 
-The guard line in the first step stops the build if the index note has no frontmatter. Without it, `sed` would put `permalink: index` into the note body.
+The `[ ... ]` line stops the build if the index note has no frontmatter. Without this check, `sed` writes `permalink: index` into the body of the note.
+
+To use the workflow in a different vault, change these values:
+
+| Item | New value |
+| --- | --- |
+| `base-url` | `<user>.github.io/<Repo-Name>`, with the exact case of the repository name |
+| `'GitHub Projects Index.md'` (2 times) | The file name of the home page note |
+| Footer `links` | Your links. Set each default link to `null`. |
 
 ## Design decisions
 
-| Decision | Detail |
+| Decision | Reason |
 | --- | --- |
-| One branch | `main` holds the notes and the workflow. A separate vault branch and site branch would add a second history and give nothing that the action does not give. Obsidian hides dot folders, so `.github/` does not show in the vault. |
-| Note-only repository | `quartz-community/action` clones Quartz at build time. The repository holds no Quartz fork and no `quartz.config.yaml`. The settings go in the action's `configuration` input. |
-| Changes on the runner only | The workflow removes `README.md` and adds `permalink: index` to the index note on the runner. The repository does not change. |
-| `permalink: index` | Quartz publishes a note with a permalink at that address and makes the note's file path a redirect. `index` is the home page address. `/` does not work: Quartz strips the slashes and ignores the empty value. |
-| `base-url` input | Workaround for the defect below. |
-| `analytics: null` | The default config turns on Plausible analytics. `null` deletes the key, so no analytics script loads. |
-| Footer links | The footer shows `https://brushnit.github.io/`. `GitHub: null` and `Discord Community: null` remove the default Quartz links. |
-| Pinned versions | Quartz is pinned to 5.5.0. The action is pinned to a commit SHA. |
-| Least privilege | Only the `deploy` job has `pages: write` and `id-token: write`. The `build` job runs third-party plugin code and has only `contents: read`. |
-
-> [!bug] Known defect
-> Without a config file, the action sets `baseUrl` from the repository name in lowercase (`brushnit.github.io/github-vault`). The repository part of a Pages project URL is case-sensitive, so the sitemap, RSS, `og:url` and social image links returned 404. The build still passed. The `base-url` input with the correct case fixes it.
-
-> [!warning] Unpinned plugins
-> The repository has no `quartz.lock.json`, so the Quartz plugins install at their latest version on each build. A plugin release can change the site without a commit. A lock file in the vault root would probably be published as a file on the site, because `publishAssets` is `all` by default.
-
-> [!warning] Not verified
-> - Nobody looked at the Mermaid diagrams in a browser. All 53 are in the HTML. The Quartz docs disagree about the default renderer (Pele or Mermaid.js).
-> - The `private` and `templates` ignore patterns match only folders at the vault root. This is the fast-glob rule for a pattern without `**/`. It was not tested.
-> - Files listed in `.gitignore` are skipped. This is from the action docs. It was not tested.
+| One branch | A second branch adds a history and no function. Obsidian does not show `.github/`. |
+| No Quartz fork | The action clones Quartz at build time. |
+| Changes on the runner only | The repository stays a plain vault. |
+| `permalink: index` | The file path of the note becomes a redirect, so wikilinks to the note still resolve. |
+| `base-url` | The action writes the repository name in lowercase. |
+| Pinned versions | Quartz and the action do not change without a commit. |
 
 ## Setup and run
 
-One-time setup:
+Do these steps one time:
 
-1. In the repository settings, set **Pages** > **Source** to "GitHub Actions". The workflow deploys an artifact, not a branch.
+1. In the repository, set **Settings** > **Pages** > **Source** to "GitHub Actions".
 2. Add `.github/workflows/deploy.yml`.
 
-Normal use:
+Do these steps for each change:
 
-1. Edit notes in Obsidian.
+1. Edit the notes in Obsidian.
 2. Commit and push to `main`.
-3. Follow the run in the **Actions** tab. To build again without a commit, open **Actions** > **Deploy Quartz site to GitHub Pages** > **Run workflow**.
-4. The host sends `Cache-Control: max-age=600`, so a browser can show the old page for up to 10 minutes.
+3. Monitor the run in the **Actions** tab.
 
-What gets published: all notes and all other files in the repository, except `README.md`, dot files and dot folders, `private/` and `templates/` at the vault root, and notes with `draft: true` in their frontmatter. The repository is public, so a note that is not on the site is still visible on GitHub.
+To build again without a commit, select **Actions** > **Deploy Quartz site to GitHub Pages** > **Run workflow**.
 
-Checks on the live site after the first deploys (2026-12-12):
+Quartz does not publish:
 
-- All 133 pages in the sitemap load. The count includes the tag and folder pages.
-- All 53 Mermaid blocks are in the HTML. No link has the broken-link class.
-- The root shows the index note. Its old address and the `Home` alias redirect to the root.
-- `README.md`, `.github/` and the action's config file return 404.
-- The pages load no analytics script.
-- Page addresses are lowercase. Capitalized paths are redirect pages.
+- `README.md`. The workflow removes it on the runner.
+- Dot files and dot folders.
+- `private/` and `templates/` at the vault root.
+- Notes with `draft: true` in the frontmatter.
+
+> [!warning] Public repository
+> Do not commit private data. A note that is not on the site is still public on GitHub.
+
+Examine the live site after a deploy:
+
+```bash
+SITE=https://brushnit.github.io/GitHub-Vault
+# Print each sitemap page that does not load or has a broken link.
+curl -s "$SITE/sitemap.xml" | grep -o '<loc>[^<]*' | cut -c6- |
+while read -r url; do
+  page=$(curl -s -w '\n%{http_code}' "$url")
+  [ "$(printf '%s' "$page" | tail -n 1)" = 200 ] || echo "HTTP error: $url"
+  if printf '%s' "$page" | grep -q 'class="[^"]*broken'; then echo "broken link: $url"; fi
+done
+```
+
+Expected results:
+
+- The script prints no lines.
+- The root shows the index note. `/github-projects-index` and `/home` redirect to the root.
+- `/readme` returns 404.
+- Page addresses are lowercase. Capitalized paths redirect.
+- No page loads an analytics script.
+
+> [!warning] Unpinned plugins
+> The repository has no `quartz.lock.json`, so each build installs the latest plugins. A plugin release can change the site without a commit. Do not put a lock file in the vault root: Quartz can publish it, because `publishAssets` is `all`.
+
+> [!warning] Not verified
+> - The Mermaid diagrams are in the HTML. Nobody examined them in a browser. The docs give two different default renderers: Pele and Mermaid.js.
+> - `private` and `templates` match only at the vault root. This is the fast-glob rule for a pattern without `**/`.
+> - Quartz skips the files that `.gitignore` lists. This statement is from the action docs.
 
 > [!success] Lessons learned
-> - Quartz 5 can build a repository that holds only notes. `quartz-community/action` with `directory: .` builds a vault at the repository root. A Quartz fork is not necessary.
-> - Quartz 5 uses `quartz.config.yaml`. Quartz 4 used `quartz.config.ts`. Pin `quartz-version`, because a new major version can change the config format.
-> - Config layers merge: objects merge key by key, arrays replace, and `null` deletes a key. An empty object such as `links: {}` keeps the default keys. Set each key to `null` to remove it.
-> - The home page is the page at the address `index`. A note gets that address from `permalink: index`. An `index.md` file with no `title` gets the title "index".
-> - Quartz 5 resolves wikilinks with the `shortest` rule, as Obsidian does by default. Aliases also resolve links and get redirect pages.
-> - Check the live site, not only the build status. The lowercase base URL passed the build and showed only in the sitemap and page metadata.
-> - The default Quartz config adds Plausible analytics and Quartz links in the footer. Review the defaults before the first deploy.
-> - All non-Markdown files in the content folder are published (`publishAssets: all`). A note that is hidden from the site is still public in a public repository.
+> **Quartz**
+> - Use `quartz-community/action` for a repository that holds only notes. Set `directory: .` for a vault at the repository root.
+> - Pin `quartz-version`. Quartz 5 uses `quartz.config.yaml`, and Quartz 4 used `quartz.config.ts`.
+> - To remove a default config key, set it to `null`. An empty object keeps the default keys. See the merge rules below.
+> - To make a note the home page, add `permalink: index`. The value `/` has no effect.
+> - Quartz 5 resolves wikilinks with the `shortest` rule, as Obsidian does by default. Aliases also resolve links.
+> - Read the default config before the first deploy. It loads Plausible analytics and adds Quartz links to the footer.
+> - Quartz publishes all non-Markdown files in the content folder (`publishAssets: all`).
+>
+> **Deployment**
+> - Examine the live site after a deploy. Here, a base URL in the wrong case did not stop the build, but the sitemap links returned 404.
+> - Give `pages: write` and `id-token: write` only to the deploy job. The build job runs third-party code.
+
+Merge rules for a config layer on top of `extends: default`:
+
+```yaml
+# Default config
+links:
+  GitHub: https://github.com/jackyzha0/quartz
+  Discord Community: https://discord.gg/cRFFHYye7t
+
+# Layer                  Result
+# links: {}              Both default links stay (objects merge key by key).
+# links: {GitHub: null}  Only "Discord Community" stays (null deletes a key).
+# ignorePatterns: [a]    The list is only [a] (a list replaces the default list).
+```
 
 ## Concepts
 
